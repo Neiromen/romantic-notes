@@ -1,25 +1,21 @@
-const sections = [
+const starterPlans = [
   {
-    title: "Наши планы", tab: "Планы", icon: "♡", color: "#e9c2c6",
-    caption: "Маленькие дела, которые делают нас ближе.",
+    title: "Вечер вдвоём",
     note: "Самые обычные дни становятся особенными, когда мы вместе.",
     tasks: ["Устроить вечер без телефонов", "Испечь что-нибудь сладкое", "Сходить на прогулку без маршрута", "Выбрать фильм на пятницу"],
   },
   {
-    title: "Свидания", tab: "Свидания", icon: "✿", color: "#eed6b7",
-    caption: "Поводы снова позвать друг друга на свидание.",
+    title: "Свидание",
     note: "Давай иногда встречаться как в первый раз.",
     tasks: ["Встретить рассвет с термосом чая", "Сходить в кино на последний сеанс"],
   },
   {
-    title: "Наши мечты", tab: "Мечты", icon: "✧", color: "#e2d4e4",
-    caption: "Сюда можно записывать самое смелое.",
+    title: "Поездка",
     note: "",
     tasks: ["Увидеть море зимой", "Снять маленький домик в лесу"],
   },
   {
-    title: "Моменты", tab: "Моменты", icon: "☾", color: "#d8d9c3",
-    caption: "То, к чему хочется возвращаться.",
+    title: "Наш альбом",
     note: "",
     tasks: ["Распечатать любимые фотографии", "Записать историю нашего знакомства"],
   },
@@ -31,6 +27,9 @@ const book = element("book");
 const taskList = element("tasks");
 const taskInput = element("task-input");
 const note = element("note");
+const tabList = element("tabs");
+const planDialog = element("plan-dialog");
+const planName = element("plan-name");
 const previous = element("prev");
 const next = element("next");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -42,14 +41,17 @@ try {
 } catch {
   stored = null;
 }
-const pages = sections.map((section, index) => stored?.pages?.[index] ?? {
-  note: section.note,
-  tasks: section.tasks.map((title, taskIndex) => ({
+const pages = starterPlans.map((plan, index) => ({
+  title: plan.title,
+  note: plan.note,
+  tasks: plan.tasks.map((title, taskIndex) => ({
     title,
     done: index === 0 && taskIndex === 3,
   })),
-});
-let current = Number.isInteger(stored?.current) && sections[stored.current] ? stored.current : 0;
+  ...stored?.pages?.[index],
+}));
+pages.push(...(stored?.pages?.slice(starterPlans.length) ?? []));
+let current = Number.isInteger(stored?.current) && pages[stored.current] ? stored.current : 0;
 let turning = false;
 
 function save() {
@@ -109,44 +111,48 @@ function renderTasks() {
   renderProgress();
 }
 
-const tabs = sections.map((section, index) => {
+const tabs = [];
+function appendTab(plan, index) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "tab";
-  button.style.setProperty("--tab-color", section.color);
-  button.title = section.tab;
+  button.title = plan.title;
   const icon = document.createElement("span");
-  icon.textContent = section.icon;
+  icon.className = "tab-number";
+  icon.textContent = formatNumber(index + 1);
   icon.setAttribute("aria-hidden", "true");
   const label = document.createElement("span");
   label.className = "tab-label";
-  label.textContent = section.tab;
+  label.textContent = plan.title;
   button.append(icon, label);
   button.addEventListener("click", () => turnTo(index));
-  element("tabs").append(button);
-  return button;
-});
+  tabList.append(button);
+  tabs.push(button);
+}
+pages.forEach(appendTab);
 
 function renderPage() {
-  const section = sections[current];
-  element("chapter").textContent = `Раздел ${formatNumber(current + 1)}`;
-  element("section-title").textContent = section.title;
-  element("section-caption").textContent = section.caption;
-  element("left-number").textContent = formatNumber(2 * current + 1);
-  element("right-number").textContent = formatNumber(2 * current + 2);
-  note.value = pages[current].note;
-  element("position").textContent = `${formatNumber(current + 1)} / ${formatNumber(sections.length)}`;
+  const plan = pages[current];
+  element("section-title").textContent = plan.title;
+  note.value = plan.note;
+  element("position").textContent = `${formatNumber(current + 1)} / ${formatNumber(pages.length)}`;
   previous.disabled = current === 0;
-  next.disabled = current === sections.length - 1;
+  next.disabled = current === pages.length - 1;
   tabs.forEach((tab, index) => {
     if (index === current) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   });
+  const activeTab = tabs[current];
+  if (activeTab.offsetTop < tabList.scrollTop) {
+    tabList.scrollTop = activeTab.offsetTop;
+  } else if (activeTab.offsetTop + activeTab.offsetHeight > tabList.scrollTop + tabList.clientHeight) {
+    tabList.scrollTop = activeTab.offsetTop + activeTab.offsetHeight - tabList.clientHeight;
+  }
   renderTasks();
 }
 
 function turnTo(index) {
-  if (!sections[index] || index === current || turning) return;
+  if (!pages[index] || index === current || turning) return;
   function showPage() {
     current = index;
     taskInput.value = "";
@@ -158,11 +164,10 @@ function turnTo(index) {
     return;
   }
   turning = true;
-  book.classList.toggle("backward", index < current);
   book.classList.add("turning");
   setTimeout(showPage, 260);
   setTimeout(() => {
-    book.classList.remove("turning", "backward");
+    book.classList.remove("turning");
     turning = false;
   }, 580);
 }
@@ -183,4 +188,22 @@ note.addEventListener("input", () => {
 });
 previous.addEventListener("click", () => turnTo(current - 1));
 next.addEventListener("click", () => turnTo(current + 1));
+element("add-plan").addEventListener("click", () => {
+  if (turning) return;
+  planName.value = "";
+  planDialog.showModal();
+});
+element("cancel-plan").addEventListener("click", () => planDialog.close());
+element("plan-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const title = planName.value.trim();
+  if (!title) return;
+  const plan = { title, tasks: [], note: "" };
+  const index = pages.length;
+  pages.push(plan);
+  appendTab(plan, index);
+  save();
+  planDialog.close();
+  turnTo(index);
+});
 renderPage();
