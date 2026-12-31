@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=paper-line">
+  <script src="script.js?v=paper-line" defer></script>
 </head>
 <body>
   <main>
@@ -17,11 +17,7 @@
       <div class="book" id="book">
         <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <section class="page" aria-label="Лист блокнота">
-          <div class="sheet-heading">
-            <span class="folio">Наша идея</span>
-            <button type="button" class="delete-idea" id="delete-idea">Удалить идею</button>
-          </div>
-          <input class="idea-title" id="idea-title" aria-label="Название идеи" placeholder="Название идеи" maxlength="60" autocomplete="off">
+          <input class="idea-title" id="idea-title" aria-label="Название идеи" maxlength="60" autocomplete="off">
           <div class="writing">
             <ul id="tasks" aria-label="Список дел"></ul>
             <form id="task-form">
@@ -35,6 +31,7 @@
             <textarea id="note" aria-labelledby="note-title" maxlength="400" spellcheck="false" placeholder="Оставь здесь пару слов…"></textarea>
             <span class="doodle" aria-hidden="true">♡</span>
           </div>
+          <button type="button" class="delete-idea" id="delete-idea" aria-label="Удалить идею" hidden><span aria-hidden="true"></span></button>
         </section>
         <div class="turning-leaf" aria-hidden="true"></div>
       </div>
