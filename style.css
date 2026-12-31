@@ -286,6 +286,10 @@ dialog h2 { font-size: 37px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .dialog-actions button { padding: 7px 11px; border-radius: 5px; border: 1px solid #ac8038; background: transparent; font-size: 13px; }
 .dialog-actions button[value="delete"] { background: #76503e; color: #fffefa; }
+#access-key { width: 100%; margin-top: 5px; padding: 7px 9px; border: 1px solid #ae9981; border-radius: 4px; background: #fffefa; font-size: 16px; }
+#access-message:empty { display: none; }
+.sharing { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 13px; margin: 14px 14px 0; color: var(--muted); font-size: 12px; }
+.sharing button { background: transparent; padding: 5px; border: 0; color: var(--gold); text-decoration: underline; }
 
 @media (max-width: 640px) {
   main { padding-top: 49px; }

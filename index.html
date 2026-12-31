@@ -1,18 +1,20 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-notebook-api="https://romantic-notes.romanitk.workers.dev/notebook">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6eee0">
+  <meta name="referrer" content="no-referrer">
   <title>Наши идеи · Блокнот</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=paper-line">
-  <script src="script.js?v=blank-notebook" defer></script>
+  <link rel="stylesheet" href="style.css?v=shared-notebook">
+  <script src="sync.js?v=shared-notebook" defer></script>
+  <script src="script.js?v=shared-notebook" defer></script>
 </head>
 <body>
-  <main>
+  <main id="notebook" hidden>
     <div class="notebook-layout">
       <div class="book" id="book">
         <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -43,7 +45,22 @@
       <button id="prev" aria-label="Предыдущий лист">←</button>
       <button id="next" aria-label="Следующий лист">→</button>
     </nav>
+    <div class="sharing">
+      <span id="sync-status" role="status"></span>
+      <button id="copy-invite" type="button">Скопировать ссылку</button>
+      <button id="import-local" type="button" hidden>Перенести записи с этого устройства</button>
+    </div>
   </main>
+  <dialog id="access-dialog" aria-labelledby="access-title">
+    <form id="access-form">
+      <h2 id="access-title">Общий блокнот</h2>
+      <p>Открой ссылку-приглашение или вставь её сюда.</p>
+      <label for="access-key">Ссылка или ключ</label>
+      <input id="access-key" type="password" maxlength="500" required autocomplete="off" spellcheck="false">
+      <p id="access-message" role="status"></p>
+      <div class="dialog-actions"><button type="submit">Открыть</button></div>
+    </form>
+  </dialog>
   <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
     <form method="dialog">
       <h2 id="delete-title">Удалить идею?</h2>

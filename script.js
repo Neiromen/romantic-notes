@@ -1,6 +1,7 @@
 const legacyTitles = ["Вечер вдвоём", "Свидание", "Поездка", "Наш альбом"];
 
 const storageKey = "romanitk-notebook-v1";
+const positionKey = "romanitk-shared-position-v1";
 const element = (id) => document.getElementById(id);
 const book = element("book");
 const taskList = element("tasks");
@@ -12,27 +13,39 @@ const deleteDialog = element("delete-dialog");
 const deleteIdea = element("delete-idea");
 const previous = element("prev");
 const next = element("next");
+const notebook = element("notebook");
+const accessDialog = element("access-dialog");
+const accessInput = element("access-key");
+const accessMessage = element("access-message");
+const importLocal = element("import-local");
+const syncStatus = element("sync-status");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const formatNumber = (number) => String(number).padStart(2, "0");
 
 let stored;
+let current = 0;
 try {
   stored = JSON.parse(localStorage.getItem(storageKey));
+  const savedPosition = Number(localStorage.getItem(positionKey));
+  if (Number.isSafeInteger(savedPosition) && savedPosition >= 0) current = savedPosition;
 } catch {
   stored = null;
 }
-const pages = Array.isArray(stored?.pages)
+const localPages = Array.isArray(stored?.pages)
   ? stored.pages.map((page, index) => page && ({
     title: legacyTitles[index] ?? "Наша идея",
     ...page,
+    id: crypto.randomUUID(),
+    tasks: page.tasks.map((task) => ({ ...task, id: crypto.randomUUID() })),
   }))
   : [];
-let current = Number.isSafeInteger(stored?.current) && stored.current >= 0 ? stored.current : 0;
+let pages = [];
 let turning = false;
+let deletingId;
 
-function save() {
+function savePosition() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ pages, current }));
+    localStorage.setItem(positionKey, String(current));
   } catch {
     // Keep the notebook interactive when browser storage is unavailable.
   }
@@ -50,7 +63,7 @@ function renderTasks() {
     check.checked = task.done;
     check.addEventListener("change", () => {
       task.done = check.checked;
-      save();
+      shared.enqueue({ kind: "checkTask", pageId: pages[current].id, taskId: task.id, done: task.done });
     });
 
     const label = document.createElement("label");
@@ -65,7 +78,7 @@ function renderTasks() {
     remove.setAttribute("aria-label", `Удалить дело «${task.title}»`);
     remove.addEventListener("click", () => {
       tasks.splice(index, 1);
-      save();
+      shared.enqueue({ kind: "removeTask", pageId: pages[current].id, taskId: task.id });
       renderTasks();
       const focusTarget = taskList.children[index]?.querySelector(".remove") ?? taskInput;
       focusTarget.focus();
@@ -122,11 +135,15 @@ function updateActiveTab() {
   }
 }
 
-function renderPage() {
+function renderPage(preserveEditor = false) {
   const idea = pages[current];
   deleteIdea.hidden = !idea;
-  ideaTitle.value = idea?.title ?? "";
-  note.value = idea?.note ?? "";
+  if (!preserveEditor || document.activeElement !== ideaTitle || ideaTitle.value.trim() !== (idea?.title ?? "")) {
+    ideaTitle.value = idea?.title ?? "";
+  }
+  if (!preserveEditor || document.activeElement !== note || note.value !== (idea?.note ?? "")) {
+    note.value = idea?.note ?? "";
+  }
   previous.disabled = current === 0;
   updateActiveTab();
   renderTasks();
@@ -139,22 +156,24 @@ function savePage(changes) {
     const activeTab = tabs[current];
     activeTab.title = tabTitle(idea);
     activeTab.querySelector(".tab-label").textContent = activeTab.title;
+    shared.enqueue({ kind: "edit", pageId: idea.id, fields: changes });
   } else {
-    pages[current] = { title: "", note: "", tasks: [], ...changes };
+    const newIdea = { id: crypto.randomUUID(), title: "", note: "", tasks: [], ...changes };
+    pages[current] = newIdea;
     deleteIdea.hidden = false;
     renderTabs();
     updateActiveTab();
+    shared.enqueue({ kind: "create", pageId: newIdea.id, index: current, page: newIdea });
   }
-  save();
 }
 
 function turnTo(index) {
-  if (index < 0 || !Number.isSafeInteger(index) || index === current || turning) return;
+  if (index < 0 || index >= 2000 || index === current || turning) return;
   function showPage() {
     current = index;
     taskInput.value = "";
     renderPage();
-    save();
+    savePosition();
   }
   if (reduceMotion.matches) {
     showPage();
@@ -173,9 +192,14 @@ element("task-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const title = taskInput.value.trim();
   if (!title) return;
-  const tasks = pages[current]?.tasks ?? [];
-  tasks.push({ title, done: false });
-  savePage({ tasks });
+  const idea = pages[current];
+  const task = { id: crypto.randomUUID(), title, done: false };
+  if (idea) {
+    idea.tasks.push(task);
+    shared.enqueue({ kind: "addTask", pageId: idea.id, taskId: task.id, task });
+  } else {
+    savePage({ tasks: [task] });
+  }
   taskInput.value = "";
   renderTasks();
   taskInput.focus();
@@ -191,18 +215,101 @@ previous.addEventListener("click", () => turnTo(current - 1));
 next.addEventListener("click", () => turnTo(current + 1));
 deleteIdea.addEventListener("click", () => {
   if (turning || !pages[current]) return;
+  deletingId = pages[current].id;
   element("delete-description").textContent = `Идея «${tabTitle(pages[current])}» будет удалена вместе с делами и заметкой.`;
   deleteDialog.returnValue = "";
   deleteDialog.showModal();
 });
 deleteDialog.addEventListener("close", () => {
   if (deleteDialog.returnValue !== "delete") return;
-  pages.splice(current, 1);
+  const index = pages.findIndex((page) => page?.id === deletingId);
+  if (index === -1) return;
+  pages.splice(index, 1);
+  shared.enqueue({ kind: "delete", pageId: deletingId });
   taskInput.value = "";
-  save();
   renderTabs();
   renderPage();
   (tabs[current] ?? next).focus();
 });
-renderTabs();
+
+function showSharedPages(remotePages) {
+  notebook.hidden = false;
+  if (accessDialog.open) accessDialog.close();
+  importLocal.hidden = remotePages.some(Boolean) || !localPages.some(Boolean);
+  if (JSON.stringify(pages) === JSON.stringify(remotePages)) return;
+  const activeId = pages[current]?.id;
+  pages = remotePages;
+  if (activeId) {
+    const moved = pages.findIndex((page) => page?.id === activeId);
+    if (moved !== -1) current = moved;
+  }
+  savePosition();
+  renderTabs();
+  renderPage(pages[current]?.id === activeId);
+}
+
+function showSyncStatus(status) {
+  const messages = {
+    connecting: "Подключаемся…",
+    saving: "Сохраняем…",
+    saved: "Сохранено в общем блокноте",
+    offline: "Нет связи. Изменения будут отправлены при подключении.",
+    locked: "Ключ не подошёл. Проверь ссылку-приглашение.",
+  };
+  if (status === "locked") notebook.hidden = true;
+  if (notebook.hidden) {
+    if (!accessDialog.open) accessDialog.showModal();
+    accessMessage.textContent = messages[status] ?? "";
+  } else {
+    syncStatus.textContent = messages[status] ?? "";
+  }
+}
+
+function invitationKey(value) {
+  const input = value.trim();
+  if (/^[A-Za-z0-9_-]{43}$/.test(input)) return input;
+  try {
+    return new URLSearchParams(new URL(input).hash.slice(1)).get("key") ?? "";
+  } catch {
+    return "";
+  }
+}
+
+const shared = new SharedNotebook(document.documentElement.dataset.notebookApi, {
+  onPages: showSharedPages,
+  onStatus: showSyncStatus,
+});
+accessDialog.addEventListener("cancel", (event) => event.preventDefault());
+element("access-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const key = invitationKey(accessInput.value);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(key)) {
+    accessMessage.textContent = "Проверь ссылку или ключ.";
+    return;
+  }
+  shared.connect(key);
+});
+element("copy-invite").addEventListener("click", async () => {
+  const link = new URL(location.pathname, location.origin);
+  link.hash = new URLSearchParams({ key: shared.key });
+  try {
+    await navigator.clipboard.writeText(link.href);
+    syncStatus.textContent = "Ссылка скопирована";
+  } catch {
+    window.prompt("Скопируй ссылку-приглашение", link.href);
+  }
+});
+importLocal.addEventListener("click", () => {
+  if (pages.some(Boolean) || !confirm("Перенести записи в общий блокнот? Их увидят все, у кого есть приглашение.")) return;
+  const imported = localPages.filter(Boolean);
+  shared.enqueue({ kind: "import", pages: imported });
+  current = 0;
+  showSharedPages(imported);
+});
+
 renderPage();
+const invite = new URLSearchParams(location.hash.slice(1)).get("key");
+if (invite) history.replaceState(null, "", location.pathname + location.search);
+const key = /^[A-Za-z0-9_-]{43}$/.test(invite ?? "") ? invite : shared.key;
+if (key) shared.connect(key);
+else showSyncStatus("");
