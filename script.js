@@ -28,11 +28,9 @@ const taskList = element("tasks");
 const taskInput = element("task-input");
 const note = element("note");
 const tabList = element("tabs");
-const ideaDialog = element("idea-dialog");
-const ideaName = element("idea-name");
+const ideaTitle = element("idea-title");
 const deleteDialog = element("delete-dialog");
-const addIdea = element("add-idea");
-const emptyAction = element("empty-action");
+const deleteIdea = element("delete-idea");
 const previous = element("prev");
 const next = element("next");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,7 +43,7 @@ try {
   stored = null;
 }
 const pages = Array.isArray(stored?.pages)
-  ? stored.pages.map((page, index) => ({
+  ? stored.pages.map((page, index) => page && ({
     title: starterIdeas[index]?.title ?? "Наша идея",
     ...page,
   }))
@@ -57,7 +55,7 @@ const pages = Array.isArray(stored?.pages)
       done: index === 0 && taskIndex === 3,
     })),
   }));
-let current = Number.isInteger(stored?.current) && pages[stored.current] ? stored.current : 0;
+let current = Number.isSafeInteger(stored?.current) && stored.current >= 0 ? stored.current : 0;
 let turning = false;
 
 function save() {
@@ -69,7 +67,7 @@ function save() {
 }
 
 function renderTasks() {
-  const { tasks } = pages[current];
+  const tasks = pages[current]?.tasks ?? [];
   taskList.replaceChildren(...tasks.map((task, index) => {
     const row = document.createElement("li");
     row.className = "task";
@@ -107,61 +105,79 @@ function renderTasks() {
 }
 
 const tabs = [];
+function tabTitle(idea) {
+  return idea.title || "Без названия";
+}
+
 function appendTab(idea, index) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "tab";
-  button.title = idea.title;
+  button.title = tabTitle(idea);
   const icon = document.createElement("span");
   icon.className = "tab-number";
   icon.textContent = formatNumber(index + 1);
   icon.setAttribute("aria-hidden", "true");
   const label = document.createElement("span");
   label.className = "tab-label";
-  label.textContent = idea.title;
+  label.textContent = button.title;
   button.append(icon, label);
   button.addEventListener("click", () => turnTo(index));
   tabList.append(button);
-  tabs.push(button);
+  tabs[index] = button;
 }
 function renderTabs() {
   const scrollTop = tabList.scrollTop;
   tabs.length = 0;
   tabList.replaceChildren();
-  pages.forEach(appendTab);
+  pages.forEach((idea, index) => {
+    if (idea) appendTab(idea, index);
+  });
   tabList.scrollTop = scrollTop;
 }
 
-function renderPage() {
-  const idea = pages[current];
-  const empty = !idea;
-  element("sheet-heading").hidden = empty;
-  element("writing").hidden = empty;
-  element("note-area").hidden = empty;
-  emptyAction.hidden = !empty;
-  element("section-title").textContent = idea?.title ?? "Чистый лист";
-  note.value = idea?.note ?? "";
-  previous.disabled = current === 0;
-  next.disabled = current >= pages.length - 1;
-  if (empty) {
-    taskList.replaceChildren();
-    return;
-  }
+function updateActiveTab() {
   tabs.forEach((tab, index) => {
     if (index === current) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   });
   const activeTab = tabs[current];
+  if (!activeTab) return;
   if (activeTab.offsetTop < tabList.scrollTop) {
     tabList.scrollTop = activeTab.offsetTop;
   } else if (activeTab.offsetTop + activeTab.offsetHeight > tabList.scrollTop + tabList.clientHeight) {
     tabList.scrollTop = activeTab.offsetTop + activeTab.offsetHeight - tabList.clientHeight;
   }
+}
+
+function renderPage() {
+  const idea = pages[current];
+  deleteIdea.hidden = !idea;
+  ideaTitle.value = idea?.title ?? "";
+  note.value = idea?.note ?? "";
+  previous.disabled = current === 0;
+  updateActiveTab();
   renderTasks();
 }
 
+function savePage(changes) {
+  const idea = pages[current];
+  if (idea) {
+    Object.assign(idea, changes);
+    const activeTab = tabs[current];
+    activeTab.title = tabTitle(idea);
+    activeTab.querySelector(".tab-label").textContent = activeTab.title;
+  } else {
+    pages[current] = { title: "", note: "", tasks: [], ...changes };
+    deleteIdea.hidden = false;
+    renderTabs();
+    updateActiveTab();
+  }
+  save();
+}
+
 function turnTo(index) {
-  if (!pages[index] || index === current || turning) return;
+  if (index < 0 || !Number.isSafeInteger(index) || index === current || turning) return;
   function showPage() {
     current = index;
     taskInput.value = "";
@@ -185,58 +201,36 @@ element("task-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const title = taskInput.value.trim();
   if (!title) return;
-  pages[current].tasks.push({ title, done: false });
+  const tasks = pages[current]?.tasks ?? [];
+  tasks.push({ title, done: false });
+  savePage({ tasks });
   taskInput.value = "";
-  save();
   renderTasks();
   taskInput.focus();
 });
 note.addEventListener("input", () => {
-  pages[current].note = note.value;
-  save();
+  if (pages[current] || note.value.trim()) savePage({ note: note.value });
+});
+ideaTitle.addEventListener("input", () => {
+  const title = ideaTitle.value.trim();
+  if (pages[current] || title) savePage({ title });
 });
 previous.addEventListener("click", () => turnTo(current - 1));
 next.addEventListener("click", () => turnTo(current + 1));
-function openIdeaDialog() {
-  if (turning) return;
-  ideaName.value = "";
-  ideaDialog.showModal();
-}
-addIdea.addEventListener("click", openIdeaDialog);
-emptyAction.addEventListener("click", openIdeaDialog);
-element("cancel-idea").addEventListener("click", () => ideaDialog.close());
-element("idea-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const title = ideaName.value.trim();
-  if (!title) return;
-  const idea = { title, tasks: [], note: "" };
-  const index = pages.length;
-  pages.push(idea);
-  appendTab(idea, index);
-  save();
-  ideaDialog.close();
-  if (index === current) {
-    renderPage();
-    taskInput.focus();
-    return;
-  }
-  turnTo(index);
-});
-element("delete-idea").addEventListener("click", () => {
-  if (turning) return;
-  element("delete-description").textContent = `Идея «${pages[current].title}» будет удалена вместе с делами и заметкой.`;
+deleteIdea.addEventListener("click", () => {
+  if (turning || !pages[current]) return;
+  element("delete-description").textContent = `Идея «${tabTitle(pages[current])}» будет удалена вместе с делами и заметкой.`;
   deleteDialog.returnValue = "";
   deleteDialog.showModal();
 });
 deleteDialog.addEventListener("close", () => {
   if (deleteDialog.returnValue !== "delete") return;
   pages.splice(current, 1);
-  current = Math.max(0, Math.min(current, pages.length - 1));
   taskInput.value = "";
   save();
   renderTabs();
   renderPage();
-  (tabs[current] ?? emptyAction).focus();
+  (tabs[current] ?? next).focus();
 });
 renderTabs();
 renderPage();

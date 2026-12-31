@@ -16,14 +16,13 @@
     <div class="notebook-layout">
       <div class="book" id="book">
         <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <section class="page" aria-labelledby="section-title">
-          <div class="sheet-heading" id="sheet-heading">
+        <section class="page" aria-label="Лист блокнота">
+          <div class="sheet-heading">
             <span class="folio">Наша идея</span>
             <button type="button" class="delete-idea" id="delete-idea">Удалить идею</button>
           </div>
-          <h1 id="section-title"></h1>
-          <button type="button" class="empty-action" id="empty-action" hidden>+ Добавить идею</button>
-          <div class="writing" id="writing">
+          <input class="idea-title" id="idea-title" aria-label="Название идеи" placeholder="Название идеи" maxlength="60" autocomplete="off">
+          <div class="writing">
             <ul id="tasks" aria-label="Список дел"></ul>
             <form id="task-form">
               <span aria-hidden="true">+</span>
@@ -31,7 +30,7 @@
               <button type="submit" aria-label="Добавить дело" title="Добавить дело">↵</button>
             </form>
           </div>
-          <div class="note-area" id="note-area">
+          <div class="note-area">
             <label id="note-title" for="note">Заметка</label>
             <textarea id="note" aria-labelledby="note-title" maxlength="400" spellcheck="false" placeholder="Оставь здесь пару слов…"></textarea>
             <span class="doodle" aria-hidden="true">♡</span>
@@ -40,7 +39,6 @@
         <div class="turning-leaf" aria-hidden="true"></div>
       </div>
       <nav class="tabs" aria-label="Закладки идей">
-        <button class="add-idea" id="add-idea" type="button" aria-label="Новая идея" title="Новая идея"><span aria-hidden="true">+</span><span class="add-label">Новая идея</span></button>
         <div class="tab-list" id="tabs"></div>
       </nav>
     </div>
@@ -49,17 +47,6 @@
       <button id="next" aria-label="Следующий лист">→</button>
     </nav>
   </main>
-  <dialog id="idea-dialog" aria-labelledby="idea-dialog-title">
-    <form id="idea-form">
-      <h2 id="idea-dialog-title">Новая идея</h2>
-      <label for="idea-name">Название</label>
-      <input id="idea-name" maxlength="60" required autocomplete="off" autofocus placeholder="Например, выходные вдвоём">
-      <div class="dialog-actions">
-        <button id="cancel-idea" type="button">Отмена</button>
-        <button type="submit">Добавить</button>
-      </div>
-    </form>
-  </dialog>
   <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
     <form method="dialog">
       <h2 id="delete-title">Удалить идею?</h2>

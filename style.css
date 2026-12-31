@@ -111,7 +111,7 @@ main { padding: clamp(65px, 10vh, 108px) 0 36px; }
   border-radius: 0 0 6px;
   clip-path: polygon(0 100%, 100% 0, 100% 100%);
 }
-.sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
 .folio {
   color: var(--muted);
   font-size: 10px;
@@ -119,7 +119,7 @@ main { padding: clamp(65px, 10vh, 108px) 0 36px; }
   letter-spacing: .19em;
   text-transform: uppercase;
 }
-.delete-idea, .empty-action {
+.delete-idea {
   border: 0;
   padding: 6px;
   border-radius: 4px;
@@ -127,14 +127,24 @@ main { padding: clamp(65px, 10vh, 108px) 0 36px; }
   color: #79513d;
   font-size: 13px;
 }
-.delete-idea:hover, .empty-action:hover { background: #ab806318; }
-.empty-action { padding-left: 0; font-size: 16px; }
-h1, h2 {
+.delete-idea:hover { background: #ab806318; }
+.idea-title, h2 {
   margin: 3px 0 18px;
   font: 700 clamp(38px, 6vw, 66px)/.98 var(--serif);
   letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
+.idea-title {
+  display: block;
+  width: 100%;
+  padding: 0 0 4px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+}
+.idea-title:hover, .idea-title:focus { border-bottom-color: var(--line); }
+.idea-title::placeholder { color: #786e60; opacity: 1; }
 .writing {
   --rule: 40px;
   min-height: 245px;
@@ -209,7 +219,7 @@ h1, h2 {
   scrollbar-width: none;
 }
 .tab-list::-webkit-scrollbar { display: none; }
-.tab, .add-idea {
+.tab {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -230,9 +240,6 @@ h1, h2 {
 .tab[aria-current="page"] { background: #885b17; color: #fff5d0; }
 .tab[aria-current="page"] .tab-number { color: #fff5d0; }
 .tab:focus-visible { outline-offset: -3px; outline-color: currentColor; }
-.add-idea { width: calc(100% - 6px); margin-bottom: 7px; background: #fbf0d2; border: 1px dashed #aa8b50; border-left: 0; box-shadow: none; }
-.add-idea:hover { background: #f4e1aa; }
-.add-idea > span:first-child { font: 24px/.8 var(--serif); }
 
 .turning-leaf {
   display: none;
@@ -257,11 +264,8 @@ h1, h2 {
 dialog { width: min(390px, calc(100% - 32px)); padding: 25px; border: 1px solid #b58738; border-radius: 12px; color: var(--ink); background: #fff3c6; box-shadow: 0 18px 70px #66471c4d; }
 dialog::backdrop { background: #402d1859; }
 dialog h2 { font-size: 37px; }
-dialog label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
-#idea-name { width: 100%; padding: 7px 10px; border: 1px solid #bb944e; border-radius: 6px; background: #fff8de; font-size: 16px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .dialog-actions button { padding: 7px 11px; border-radius: 5px; border: 1px solid #ac8038; background: transparent; font-size: 13px; }
-.dialog-actions button[type="submit"] { background: #885b17; color: #fff5d0; }
 .dialog-actions button[value="delete"] { background: #76503e; color: #fffefa; }
 
 @media (max-width: 640px) {
@@ -269,7 +273,7 @@ dialog label { display: block; margin-bottom: 6px; font-size: 13px; font-weight:
   .notebook-layout { width: calc(100% - 14px); grid-template-columns: minmax(0, 1fr) 66px; }
   .book { padding: 6px 5px 13px; }
   .page { min-height: min(630px, max(525px, 74vh)); padding: 35px 15px 39px; }
-  h1 { font-size: clamp(31px, 8vw, 50px); }
+  .idea-title { font-size: clamp(31px, 8vw, 50px); }
   .delete-idea { font-size: 11px; }
   .task-text, #task-input, #note { font-size: 17px; }
   .note-area { padding-right: 36px; }
@@ -278,11 +282,9 @@ dialog label { display: block; margin-bottom: 6px; font-size: 13px; font-weight:
   .binding i { width: 12px; height: 39px; border-width: 2px; }
   .tabs { padding-top: 39px; }
   .tab-list { padding-inline: 5px 3px; }
-  .tab, .add-idea { justify-content: center; min-height: 44px; padding: 5px; text-align: center; }
+  .tab { justify-content: center; min-height: 44px; padding: 5px; text-align: center; }
   .tab-number { display: none; }
   .tab-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 13px; line-height: 1.05; }
-  .add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .add-idea { width: calc(100% - 3px); }
   .turning-leaf { inset: 6px 5px 13px; }
   .remove { opacity: 1; }
 }
