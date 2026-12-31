@@ -1,4 +1,4 @@
-const starterPlans = [
+const starterIdeas = [
   {
     title: "Вечер вдвоём",
     note: "Самые обычные дни становятся особенными, когда мы вместе.",
@@ -28,8 +28,11 @@ const taskList = element("tasks");
 const taskInput = element("task-input");
 const note = element("note");
 const tabList = element("tabs");
-const planDialog = element("plan-dialog");
-const planName = element("plan-name");
+const ideaDialog = element("idea-dialog");
+const ideaName = element("idea-name");
+const deleteDialog = element("delete-dialog");
+const addIdea = element("add-idea");
+const emptyAction = element("empty-action");
 const previous = element("prev");
 const next = element("next");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -41,16 +44,19 @@ try {
 } catch {
   stored = null;
 }
-const pages = starterPlans.map((plan, index) => ({
-  title: plan.title,
-  note: plan.note,
-  tasks: plan.tasks.map((title, taskIndex) => ({
-    title,
-    done: index === 0 && taskIndex === 3,
-  })),
-  ...stored?.pages?.[index],
-}));
-pages.push(...(stored?.pages?.slice(starterPlans.length) ?? []));
+const pages = Array.isArray(stored?.pages)
+  ? stored.pages.map((page, index) => ({
+    title: starterIdeas[index]?.title ?? "Наша идея",
+    ...page,
+  }))
+  : starterIdeas.map((idea, index) => ({
+    title: idea.title,
+    note: idea.note,
+    tasks: idea.tasks.map((title, taskIndex) => ({
+      title,
+      done: index === 0 && taskIndex === 3,
+    })),
+  }));
 let current = Number.isInteger(stored?.current) && pages[stored.current] ? stored.current : 0;
 let turning = false;
 
@@ -60,15 +66,6 @@ function save() {
   } catch {
     // Keep the notebook interactive when browser storage is unavailable.
   }
-}
-
-function renderProgress() {
-  const { tasks } = pages[current];
-  const done = tasks.filter((task) => task.done).length;
-  const progress = element("progress");
-  progress.max = tasks.length || 1;
-  progress.value = done;
-  element("progress-count").textContent = `${done} из ${tasks.length}`;
 }
 
 function renderTasks() {
@@ -84,7 +81,6 @@ function renderTasks() {
     check.addEventListener("change", () => {
       task.done = check.checked;
       save();
-      renderProgress();
     });
 
     const label = document.createElement("label");
@@ -108,36 +104,49 @@ function renderTasks() {
     row.append(check, label, remove);
     return row;
   }));
-  renderProgress();
 }
 
 const tabs = [];
-function appendTab(plan, index) {
+function appendTab(idea, index) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "tab";
-  button.title = plan.title;
+  button.title = idea.title;
   const icon = document.createElement("span");
   icon.className = "tab-number";
   icon.textContent = formatNumber(index + 1);
   icon.setAttribute("aria-hidden", "true");
   const label = document.createElement("span");
   label.className = "tab-label";
-  label.textContent = plan.title;
+  label.textContent = idea.title;
   button.append(icon, label);
   button.addEventListener("click", () => turnTo(index));
   tabList.append(button);
   tabs.push(button);
 }
-pages.forEach(appendTab);
+function renderTabs() {
+  const scrollTop = tabList.scrollTop;
+  tabs.length = 0;
+  tabList.replaceChildren();
+  pages.forEach(appendTab);
+  tabList.scrollTop = scrollTop;
+}
 
 function renderPage() {
-  const plan = pages[current];
-  element("section-title").textContent = plan.title;
-  note.value = plan.note;
-  element("position").textContent = `${formatNumber(current + 1)} / ${formatNumber(pages.length)}`;
+  const idea = pages[current];
+  const empty = !idea;
+  element("sheet-heading").hidden = empty;
+  element("writing").hidden = empty;
+  element("note-area").hidden = empty;
+  emptyAction.hidden = !empty;
+  element("section-title").textContent = idea?.title ?? "Чистый лист";
+  note.value = idea?.note ?? "";
   previous.disabled = current === 0;
-  next.disabled = current === pages.length - 1;
+  next.disabled = current >= pages.length - 1;
+  if (empty) {
+    taskList.replaceChildren();
+    return;
+  }
   tabs.forEach((tab, index) => {
     if (index === current) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
@@ -188,22 +197,46 @@ note.addEventListener("input", () => {
 });
 previous.addEventListener("click", () => turnTo(current - 1));
 next.addEventListener("click", () => turnTo(current + 1));
-element("add-plan").addEventListener("click", () => {
+function openIdeaDialog() {
   if (turning) return;
-  planName.value = "";
-  planDialog.showModal();
-});
-element("cancel-plan").addEventListener("click", () => planDialog.close());
-element("plan-form").addEventListener("submit", (event) => {
+  ideaName.value = "";
+  ideaDialog.showModal();
+}
+addIdea.addEventListener("click", openIdeaDialog);
+emptyAction.addEventListener("click", openIdeaDialog);
+element("cancel-idea").addEventListener("click", () => ideaDialog.close());
+element("idea-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const title = planName.value.trim();
+  const title = ideaName.value.trim();
   if (!title) return;
-  const plan = { title, tasks: [], note: "" };
+  const idea = { title, tasks: [], note: "" };
   const index = pages.length;
-  pages.push(plan);
-  appendTab(plan, index);
+  pages.push(idea);
+  appendTab(idea, index);
   save();
-  planDialog.close();
+  ideaDialog.close();
+  if (index === current) {
+    renderPage();
+    taskInput.focus();
+    return;
+  }
   turnTo(index);
 });
+element("delete-idea").addEventListener("click", () => {
+  if (turning) return;
+  element("delete-description").textContent = `Идея «${pages[current].title}» будет удалена вместе с делами и заметкой.`;
+  deleteDialog.returnValue = "";
+  deleteDialog.showModal();
+});
+deleteDialog.addEventListener("close", () => {
+  if (deleteDialog.returnValue !== "delete") return;
+  pages.splice(current, 1);
+  current = Math.max(0, Math.min(current, pages.length - 1));
+  taskInput.value = "";
+  save();
+  renderTabs();
+  renderPage();
+  (tabs[current] ?? emptyAction).focus();
+});
+renderTabs();
 renderPage();

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7e8a7">
-  <title>Наш план · Блокнот</title>
+  <meta name="theme-color" content="#f6eee0">
+  <title>Наши идеи · Блокнот</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,9 +17,13 @@
       <div class="book" id="book">
         <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <section class="page" aria-labelledby="section-title">
-          <div class="folio">Наш план</div>
+          <div class="sheet-heading" id="sheet-heading">
+            <span class="folio">Наша идея</span>
+            <button type="button" class="delete-idea" id="delete-idea">Удалить идею</button>
+          </div>
           <h1 id="section-title"></h1>
-          <div class="writing">
+          <button type="button" class="empty-action" id="empty-action" hidden>+ Добавить идею</button>
+          <div class="writing" id="writing">
             <ul id="tasks" aria-label="Список дел"></ul>
             <form id="task-form">
               <span aria-hidden="true">+</span>
@@ -27,37 +31,42 @@
               <button type="submit" aria-label="Добавить дело" title="Добавить дело">↵</button>
             </form>
           </div>
-          <div class="note-area">
+          <div class="note-area" id="note-area">
             <label id="note-title" for="note">Заметка</label>
             <textarea id="note" aria-labelledby="note-title" maxlength="400" spellcheck="false" placeholder="Оставь здесь пару слов…"></textarea>
             <span class="doodle" aria-hidden="true">♡</span>
           </div>
-          <div class="progress">
-            <div><span>Уже сделали</span><span id="progress-count" aria-live="polite"></span></div>
-            <progress id="progress" aria-label="Уже сделали" max="1" value="0"></progress>
-          </div>
         </section>
         <div class="turning-leaf" aria-hidden="true"></div>
       </div>
-      <nav class="tabs" aria-label="Закладки планов">
-        <button class="add-plan" id="add-plan" type="button" aria-label="Новый план" title="Новый план"><span aria-hidden="true">+</span><span class="add-label">Новый план</span></button>
+      <nav class="tabs" aria-label="Закладки идей">
+        <button class="add-idea" id="add-idea" type="button" aria-label="Новая идея" title="Новая идея"><span aria-hidden="true">+</span><span class="add-label">Новая идея</span></button>
         <div class="tab-list" id="tabs"></div>
       </nav>
     </div>
     <nav class="pagination" aria-label="Перелистывание блокнота">
       <button id="prev" aria-label="Предыдущий лист">←</button>
-      <span id="position" class="position" aria-live="polite"></span>
       <button id="next" aria-label="Следующий лист">→</button>
     </nav>
   </main>
-  <dialog id="plan-dialog" aria-labelledby="plan-dialog-title">
-    <form id="plan-form">
-      <h2 id="plan-dialog-title">Новый план</h2>
-      <label for="plan-name">Название</label>
-      <input id="plan-name" maxlength="60" required autocomplete="off" autofocus placeholder="Например, выходные вдвоём">
+  <dialog id="idea-dialog" aria-labelledby="idea-dialog-title">
+    <form id="idea-form">
+      <h2 id="idea-dialog-title">Новая идея</h2>
+      <label for="idea-name">Название</label>
+      <input id="idea-name" maxlength="60" required autocomplete="off" autofocus placeholder="Например, выходные вдвоём">
       <div class="dialog-actions">
-        <button id="cancel-plan" type="button">Отмена</button>
+        <button id="cancel-idea" type="button">Отмена</button>
         <button type="submit">Добавить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <form method="dialog">
+      <h2 id="delete-title">Удалить идею?</h2>
+      <p id="delete-description"></p>
+      <div class="dialog-actions">
+        <button value="cancel" autofocus>Отмена</button>
+        <button value="delete">Удалить</button>
       </div>
     </form>
   </dialog>
