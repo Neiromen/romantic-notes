@@ -1,25 +1,4 @@
-const starterIdeas = [
-  {
-    title: "Вечер вдвоём",
-    note: "Самые обычные дни становятся особенными, когда мы вместе.",
-    tasks: ["Устроить вечер без телефонов", "Испечь что-нибудь сладкое", "Сходить на прогулку без маршрута", "Выбрать фильм на пятницу"],
-  },
-  {
-    title: "Свидание",
-    note: "Давай иногда встречаться как в первый раз.",
-    tasks: ["Встретить рассвет с термосом чая", "Сходить в кино на последний сеанс"],
-  },
-  {
-    title: "Поездка",
-    note: "",
-    tasks: ["Увидеть море зимой", "Снять маленький домик в лесу"],
-  },
-  {
-    title: "Наш альбом",
-    note: "",
-    tasks: ["Распечатать любимые фотографии", "Записать историю нашего знакомства"],
-  },
-];
+const legacyTitles = ["Вечер вдвоём", "Свидание", "Поездка", "Наш альбом"];
 
 const storageKey = "romanitk-notebook-v1";
 const element = (id) => document.getElementById(id);
@@ -44,17 +23,10 @@ try {
 }
 const pages = Array.isArray(stored?.pages)
   ? stored.pages.map((page, index) => page && ({
-    title: starterIdeas[index]?.title ?? "Наша идея",
+    title: legacyTitles[index] ?? "Наша идея",
     ...page,
   }))
-  : starterIdeas.map((idea, index) => ({
-    title: idea.title,
-    note: idea.note,
-    tasks: idea.tasks.map((title, taskIndex) => ({
-      title,
-      done: index === 0 && taskIndex === 3,
-    })),
-  }));
+  : [];
 let current = Number.isSafeInteger(stored?.current) && stored.current >= 0 ? stored.current : 0;
 let turning = false;
 
